@@ -1,5 +1,10 @@
 // Offline support: serve the app shell from cache, refresh it in the background.
-const CACHE = 'treino-v1';
+const CACHE = 'treino-v2';
+const EXERCISE_IDS = [
+  'lat-pulldown', 'chest-press', 't-bar-row', 'incline-press', 'lateral-raise', 'ab-crunch',
+  'incline-curl', 'single-pushdown', 'wrist-curl', 'overhead-ext', 'front-raise',
+  'leg-extension', 'back-extension', 'hamstring-curl', 'calf-raise', 'hip-adduction',
+];
 const ASSETS = [
   './',
   './index.html',
@@ -7,6 +12,7 @@ const ASSETS = [
   './icons/icon-180.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  ...EXERCISE_IDS.flatMap(id => [`./img/${id}-0.jpg`, `./img/${id}-1.jpg`]),
 ];
 
 self.addEventListener('install', event => {

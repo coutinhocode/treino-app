@@ -70,10 +70,31 @@
   /* Exercise card */
   .ex { background: var(--surface); border-radius: var(--radius); padding: 14px; margin: 10px 0; }
   .ex-head { display: flex; align-items: center; gap: 12px; }
-  .ex-num {
-    width: 28px; height: 28px; border-radius: 50%; background: var(--surface-2); flex: none;
-    display: grid; place-items: center; font-size: 13px; font-weight: 600; color: var(--text-2);
+  .thumb {
+    position: relative; width: 76px; height: 56px; flex: none; padding: 0; border: 0;
+    border-radius: 10px; overflow: hidden; background: var(--surface-2);
   }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb .n {
+    position: absolute; left: 4px; top: 4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+    background: rgba(0, 0, 0, 0.7); color: #fff; font-size: 11px; font-weight: 600; line-height: 18px; text-align: center;
+  }
+  .ex.done .thumb { width: 56px; height: 42px; opacity: .75; }
+
+  .demo { position: relative; aspect-ratio: 850 / 567; border-radius: 12px; overflow: hidden; background: var(--surface-2); }
+  .demo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .35s ease; }
+  .demo img + img { opacity: 0; }
+  .demo.alt img + img { opacity: 1; }
+
+  .viewer {
+    position: fixed; inset: 0; z-index: 30; background: rgba(0, 0, 0, 0.88);
+    display: flex; flex-direction: column; justify-content: center; gap: 12px;
+    padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);
+  }
+  .viewer h3 { margin: 0; font-size: 22px; }
+  .viewer p { margin: 0; color: var(--text-2); font-size: 15px; }
+  .viewer .demo { border-radius: 14px; }
+  .viewer .close-hint { text-align: center; font-size: 13px; }
   .ex-title { flex: 1; min-width: 0; }
   .ex-title h3 { margin: 0; font-size: 17px; font-weight: 600; }
   .ex-title p { margin: 1px 0 0; color: var(--text-2); font-size: 13px; }
@@ -487,6 +508,22 @@ let detailId = null;
 const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const CHEV_SVG = '<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 
+// Exercise photos: two frames per exercise (start and end position), from free-exercise-db (Unlicense).
+const imgSrc = (id, n) => `img/${id}-${n}.jpg`;
+const demo = id => `<div class="demo"><img src="${imgSrc(id, 0)}" alt=""><img src="${imgSrc(id, 1)}" alt=""></div>`;
+setInterval(() => document.querySelectorAll('.demo').forEach(d => d.classList.toggle('alt')), 1100);
+
+function openViewer(id) {
+  const ex = EX_BY_ID[id];
+  const el = document.createElement('div');
+  el.className = 'viewer';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', ex.name);
+  el.innerHTML = `<h3>${esc(ex.name)}</h3><p>${esc(ex.note)}</p>${demo(id)}<p class="close-hint">Toca para fechar</p>`;
+  el.addEventListener('click', () => el.remove());
+  document.body.appendChild(el);
+}
+
 function isStandalone() {
   return window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 }
@@ -519,7 +556,9 @@ function exerciseCard(ex, n) {
   return `
     <article class="ex${d.done ? ' done' : ''}" data-id="${ex.id}">
       <div class="ex-head">
-        <span class="ex-num">${n}</span>
+        <button class="thumb" data-act="view" aria-label="Ver demonstração de ${esc(ex.name)}">
+          <img src="${imgSrc(ex.id, 0)}" alt="" loading="lazy"><span class="n">${n}</span>
+        </button>
         <div class="ex-title"><h3>${esc(ex.name)}</h3><p>${subtitle}</p></div>
         <button class="check" data-act="toggle" aria-label="${d.done ? 'Desmarcar' : 'Marcar como feito'}">${CHECK_SVG}</button>
       </div>
@@ -658,6 +697,7 @@ function renderDetail(id) {
 
   view.innerHTML = `
     <header class="top">${back}<h1>${esc(ex.name)}</h1><p class="sub">${esc(ex.note)}</p></header>
+    <div style="margin-top:4px">${demo(id)}</div>
     <div class="tiles">
       <div class="tile"><p class="label">Último</p><p class="value" style="font-size:18px">${set(last)}</p></div>
       <div class="tile"><p class="label">Melhor</p><p class="value" style="font-size:18px">${set(best)}</p></div>
@@ -828,6 +868,7 @@ document.addEventListener('click', e => {
   const id = card ? card.dataset.id : btn.dataset.id;
   switch (btn.dataset.act) {
     case 'toggle': toggleDone(id); break;
+    case 'view': openViewer(id); break;
     case 'inc': step(id, btn.dataset.f, 1); break;
     case 'dec': step(id, btn.dataset.f, -1); break;
     case 'finish': finishWorkout(); break;
