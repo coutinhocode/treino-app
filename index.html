@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Treino</title>
+<meta name="theme-color" content="#0e0f12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Treino">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0e0f12;
+    --surface: #17191e;
+    --surface-2: #20232a;
+    --line: #2b2f37;
+    --text: #eef0f3;
+    --text-2: #9ba1aa;
+    --accent: #338ced;
+    --accent-wash: rgba(51, 140, 237, 0.12);
+    --good: #0aac23;
+    --danger: #eb6263;
+    --radius: 16px;
+    --tabbar: 64px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  body { padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 12px); }
+  button { font: inherit; color: inherit; touch-action: manipulation; cursor: pointer; }
+  main { max-width: 560px; margin: 0 auto; padding: 0 16px; }
+
+  /* Header */
+  .top {
+    position: sticky; top: 0; z-index: 5;
+    margin: 0 -16px; padding: calc(env(safe-area-inset-top) + 14px) 16px 12px;
+    background: rgba(14, 15, 18, 0.92);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  }
+  .top-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  h1 { font-size: 28px; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
+  h2 { font-size: 17px; font-weight: 600; margin: 0; }
+  .sub { color: var(--text-2); font-size: 14px; margin: 2px 0 0; }
+  .link { background: none; border: 0; color: var(--accent); font-size: 15px; padding: 6px 0; }
+  .link.danger { color: var(--danger); }
+
+  .progress { height: 6px; border-radius: 3px; background: var(--surface-2); margin-top: 12px; overflow: hidden; }
+  .progress > div { height: 100%; background: var(--accent); border-radius: 3px; transition: width .25s ease; }
+  .progress-label { font-size: 13px; color: var(--text-2); margin: 6px 0 0; font-variant-numeric: tabular-nums; }
+
+  .group { font-size: 13px; font-weight: 600; color: var(--text-2); text-transform: uppercase; letter-spacing: .06em; margin: 22px 4px 4px; }
+
+  .banner {
+    background: var(--surface-2); border-radius: 12px; padding: 12px 14px; margin: 12px 0 0;
+    font-size: 14px; color: var(--text);
+  }
+  .banner p { margin: 0; }
+  .banner .actions { display: flex; gap: 18px; margin-top: 6px; }
+
+  /* Exercise card */
+  .ex { background: var(--surface); border-radius: var(--radius); padding: 14px; margin: 10px 0; }
+  .ex-head { display: flex; align-items: center; gap: 12px; }
+  .ex-num {
+    width: 28px; height: 28px; border-radius: 50%; background: var(--surface-2); flex: none;
+    display: grid; place-items: center; font-size: 13px; font-weight: 600; color: var(--text-2);
+  }
+  .ex-title { flex: 1; min-width: 0; }
+  .ex-title h3 { margin: 0; font-size: 17px; font-weight: 600; }
+  .ex-title p { margin: 1px 0 0; color: var(--text-2); font-size: 13px; }
+  .ex.done .ex-title p { color: var(--text); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .check {
+    width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); background: none;
+    flex: none; display: grid; place-items: center; padding: 0;
+  }
+  .check svg { width: 22px; height: 22px; opacity: 0; }
+  .ex.done .check { background: var(--accent); border-color: var(--accent); }
+  .ex.done .check svg { opacity: 1; }
+  .ex.done { padding: 10px 14px; }
+  .ex-body { margin-top: 12px; }
+  .ex.done .ex-body { display: none; }
+  .ex-last { font-size: 13px; color: var(--text-2); margin: 0 0 10px; }
+  .ex-last strong { color: var(--text); font-weight: 500; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field label {
+    display: block; font-size: 11px; color: var(--text-2); margin: 0 0 4px 2px;
+    text-transform: uppercase; letter-spacing: .05em;
+  }
+  .stepper { display: flex; background: var(--surface-2); border-radius: 12px; overflow: hidden; height: 50px; }
+  .stepper button { width: 44px; flex: none; border: 0; background: none; font-size: 24px; line-height: 1; color: var(--text); }
+  .stepper button:active { background: var(--line); }
+  .stepper input {
+    flex: 1; min-width: 0; width: 100%; border: 0; background: none; color: var(--text); outline: none;
+    text-align: center; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; font-family: inherit;
+  }
+  .ex.invalid .stepper { box-shadow: inset 0 0 0 2px var(--danger); }
+
+  .badge {
+    display: inline-block; vertical-align: 1px; margin-left: 6px; padding: 1px 6px; border-radius: 6px;
+    font-size: 11px; font-weight: 700; letter-spacing: .03em;
+    background: rgba(10, 172, 35, 0.18); color: #6fd67f;
+  }
+
+  .primary {
+    display: block; width: 100%; height: 54px; margin: 22px 0 8px; border: 0; border-radius: 14px;
+    background: var(--accent); color: #fff; font-size: 17px; font-weight: 600;
+  }
+  .primary:disabled { opacity: .35; }
+  .secondary {
+    display: block; width: 100%; height: 48px; margin: 8px 0; border: 0; border-radius: 12px;
+    background: var(--surface-2); color: var(--text); font-size: 16px; font-weight: 500;
+  }
+
+  /* Progress */
+  .card { background: var(--surface); border-radius: var(--radius); padding: 16px; margin: 12px 0; }
+  .hero-label { font-size: 14px; color: var(--text-2); margin: 0; }
+  .hero-num { font-size: 52px; font-weight: 700; letter-spacing: -0.03em; margin: 2px 0 0; line-height: 1.1; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+  .tile { background: var(--surface); border-radius: 14px; padding: 12px; }
+  .tile .label { font-size: 12px; color: var(--text-2); margin: 0; }
+  .tile .value { font-size: 24px; font-weight: 600; margin: 2px 0 0; }
+  .muted { color: var(--text-2); }
+  .note { font-size: 13px; color: var(--text-2); margin: 8px 0 0; }
+
+  .chart { position: relative; margin-top: 10px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .chart svg { display: block; overflow: visible; }
+  .chart .grid { stroke: var(--line); stroke-width: 1; }
+  .chart .tick { fill: var(--text-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart .area { fill: var(--accent-wash); }
+  .chart .pt { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+  .chart .end-label { fill: var(--text); font-size: 12px; font-weight: 600; }
+  .chart .cross { stroke: var(--text-2); stroke-width: 1; }
+  .chart .base { stroke: var(--text-2); stroke-width: 1; stroke-opacity: .5; }
+  .tip {
+    position: absolute; pointer-events: none; background: #2b2f37; color: var(--text);
+    border-radius: 10px; padding: 7px 10px; font-size: 13px; white-space: nowrap;
+    box-shadow: 0 6px 20px rgba(0,0,0,.4);
+  }
+  .tip strong { display: block; font-size: 15px; }
+  .tip span { display: block; }
+
+  .ex-list { list-style: none; margin: 8px 0 0; padding: 0; }
+  .ex-list li + li { border-top: 1px solid var(--line); }
+  .ex-row {
+    width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 0;
+    background: none; border: 0; text-align: left;
+  }
+  .ex-row .name { flex: 1; min-width: 0; }
+  .ex-row .name strong { display: block; font-weight: 500; font-size: 15px; }
+  .ex-row .name span { font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .ex-row .delta { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 52px; text-align: right; }
+  .spark { flex: none; overflow: visible; }
+  .spark polyline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .spark circle { fill: var(--accent); }
+  .chev { color: var(--text-2); flex: none; }
+
+  .empty { text-align: center; color: var(--text-2); padding: 48px 16px; }
+  .empty strong { display: block; color: var(--text); font-size: 17px; margin-bottom: 4px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-weight: 500; color: var(--text-2); font-size: 12px; padding: 6px 0; }
+  td { padding: 9px 0; border-top: 1px solid var(--line); }
+  th:last-child, td:last-child { text-align: right; }
+
+  .back { background: none; border: 0; color: var(--accent); font-size: 16px; padding: 4px 0; margin: 0 0 4px -2px; }
+
+  /* History */
+  details.session { background: var(--surface); border-radius: var(--radius); margin: 10px 0; }
+  details.session summary {
+    list-style: none; padding: 14px 16px; display: flex; align-items: center; gap: 12px; cursor: pointer;
+  }
+  details.session summary::-webkit-details-marker { display: none; }
+  details.session summary .grow { flex: 1; }
+  details.session summary strong { display: block; font-weight: 600; }
+  details.session summary span { font-size: 13px; color: var(--text-2); }
+  details.session[open] .chev { transform: rotate(90deg); }
+  details.session .inner { padding: 0 16px 12px; }
+  .entry { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .entry .v { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* Tab bar */
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex;
+    background: rgba(23, 25, 30, 0.94); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border-top: 1px solid var(--line); padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  }
+  .tabbar button {
+    flex: 1; background: none; border: 0; display: flex; flex-direction: column; align-items: center;
+    gap: 2px; font-size: 11px; font-weight: 500; color: var(--text-2); padding: 4px 0;
+  }
+  .tabbar button[aria-current="page"] { color: var(--accent); }
+  .tabbar svg { width: 26px; height: 26px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 16px);
+    transform: translateX(-50%) translateY(20px); opacity: 0; transition: opacity .2s, transform .2s;
+    background: #2b2f37; color: var(--text); padding: 12px 16px; border-radius: 12px; font-size: 15px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.45); z-index: 20; pointer-events: none; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<main id="view"></main>
+
+<nav class="tabbar" aria-label="Secções">
+  <button data-tab="treino">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>
+    Treino
+  </button>
+  <button data-tab="progresso">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5.5-5.5 4 4L21 7"/><path d="M15 7h6v6"/></svg>
+    Progresso
+  </button>
+  <button data-tab="historico">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
+    Histórico
+  </button>
+</nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="import-file" accept="application/json,.json" hidden>
+
+<script>
+'use strict';
+
+// ---------- Fixed workout (full body, one working set per exercise) ----------
+const EXERCISES = [
+  { id: 'lat-pulldown',     group: 0, name: 'Lat Pulldown',              note: 'Máquina, pegada larga' },
+  { id: 'chest-press',      group: 0, name: 'Chest Press',               note: 'Máquina, sentado, empurrar reto' },
+  { id: 't-bar-row',        group: 0, name: 'T-Bar Row',                 note: 'Remada em T' },
+  { id: 'incline-press',    group: 0, name: 'Incline Chest Press',       note: 'Máquina de supino inclinado' },
+  { id: 'lateral-raise',    group: 0, name: 'Lateral Raise',             note: 'Elevação lateral' },
+  { id: 'ab-crunch',        group: 0, name: 'Ab Crunch',                 note: 'Máquina de abdominais' },
+  { id: 'incline-curl',     group: 0, name: 'Incline Dumbbell Curl',     note: 'Halteres, sentado no banco inclinado' },
+  { id: 'single-pushdown',  group: 0, name: 'Single-Arm Pushdown',       note: 'Polia, braço encostado ao corpo' },
+  { id: 'wrist-curl',       group: 0, name: 'Cable Wrist Curl',          note: 'Polia baixa, barra reta (antebraço)' },
+  { id: 'overhead-ext',     group: 0, name: 'Overhead Triceps Extension', note: 'Extensão de tríceps acima da cabeça' },
+  { id: 'front-raise',      group: 0, name: 'Front Raise',               note: 'Máquina' },
+  { id: 'leg-extension',    group: 1, name: 'Single-Leg Extension',      note: 'Máquina, uma perna de cada vez' },
+  { id: 'back-extension',   group: 1, name: 'Cable Back Extension',      note: 'Estação de remada na polia, lombar' },
+  { id: 'hamstring-curl',   group: 1, name: 'Single-Leg Hamstring Curl', note: 'Máquina, uma perna de cada vez' },
+  { id: 'calf-raise',       group: 1, name: 'Calf Raise',                note: 'Gémeos' },
+  { id: 'hip-adduction',    group: 1, name: 'Hip Adduction',             note: 'Máquina de adutores' },
+];
+const GROUPS = ['Tronco e braços', 'Pernas'];
+const EX_BY_ID = Object.fromEntries(EXERCISES.map(ex => [ex.id, ex]));
+const WEIGHT_STEP = 2.5;
+
+const STORE_KEY = 'treino.sessions.v1';
+const DRAFT_KEY = 'treino.draft.v1';
+const TAB_KEY = 'treino.tab.v1';
+const HINT_KEY = 'treino.installHintDismissed';
+
+// ---------- Formatting ----------
+const nf = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 1 });
+const nf0 = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 0 });
+const dfDay = new Intl.DateTimeFormat('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' });
+const dfDayShort = new Intl.DateTimeFormat('pt-PT', { weekday: 'short', day: 'numeric', month: 'short' });
+const dfDayYear = new Intl.DateTimeFormat('pt-PT', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const dfTick = new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: '2-digit' });
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const kg = w => `${nf.format(w)} kg`;
+const set = e => `${kg(e.w)} × ${e.r}`;
+const pct = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${nf0.format(Math.abs(v))}%`;
+const capitalize = s => s.charAt(0).toUpperCase() + s.slice(1);
+const inputNum = v =>(v == null ? '' : String(v).replace('.', ','));
+
+function parseNum(s, integer) {
+  const t = String(s).trim().replace(',', '.');
+  if (t === '') return null;
+  const n = Number(t);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return integer ? Math.round(n) : Math.round(n * 100) / 100;
+}
+
+function startOfDay(t) { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); }
+function daysAgo(t) { return Math.round((startOfDay(Date.now()) - startOfDay(t)) / 86400000); }
+function agoText(t) {
+  const d = daysAgo(t);
+  return d <= 0 ? 'hoje' : d === 1 ? 'ontem' : `há ${d} dias`;
+}
+
+// Estimated one-rep max (Epley). Lets 50 kg x 12 be compared with 55 kg x 8.
+const e1rm = (w, r) => (w > 0 ? w * (1 + r / 30) : r);
+
+// ---------- Storage ----------
+function readJSON(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
+function writeJSON(key, v) { localStorage.setItem(key, JSON.stringify(v)); }
+
+let sessions = (readJSON(STORE_KEY) || []).filter(s => s && s.date && s.entries);
+sortSessions();
+function sortSessions() { sessions.sort((a, b) => a.date.localeCompare(b.date)); }
+function saveSessions() { writeJSON(STORE_KEY, sessions); }
+
+function lastEntry(id) {
+  for (let i = sessions.length - 1; i >= 0; i--) {
+    const e = sessions[i].entries[id];
+    if (e) return { ...e, date: sessions[i].date };
+  }
+  return null;
+}
+function bestE1rm(id) {
+  let best = null;
+  for (const s of sessions) {
+    const e = s.entries[id];
+    if (e) best = Math.max(best ?? -Infinity, e1rm(e.w, e.r));
+  }
+  return best;
+}
+function isPR(id, w, r) {
+  const best = bestE1rm(id);
+  return best != null && e1rm(w, r) > best + 1e-9;
+}
+
+function newDraft() {
+  const entries = {};
+  for (const ex of EXERCISES) {
+    const last = lastEntry(ex.id);
+    entries[ex.id] = { w: last ? last.w : null, r: last ? last.r : null, done: false };
+  }
+  return { startedAt: null, entries };
+}
+let draft = readJSON(DRAFT_KEY);
+if (!draft || !draft.entries) draft = newDraft();
+for (const ex of EXERCISES) if (!draft.entries[ex.id]) draft.entries[ex.id] = { w: null, r: null, done: false };
+function saveDraft() { writeJSON(DRAFT_KEY, draft); }
+
+// ---------- Derived stats ----------
+// PR flags per session: an entry is a PR when its e1RM beats every earlier one.
+function prMap() {
+  const best = {}, map = {};
+  for (const s of sessions) {
+    map[s.id] = new Set();
+    for (const id in s.entries) {
+      const e = e1rm(s.entries[id].w, s.entries[id].r);
+      if (best[id] != null && e > best[id] + 1e-9) map[s.id].add(id);
+      best[id] = Math.max(best[id] ?? -Infinity, e);
+    }
+  }
+  return map;
+}
+
+// Overall strength index per session: mean over exercises of (latest e1RM / first e1RM), first session = 100.
+function strengthSeries() {
+  const base = {}, latest = {};
+  return sessions.map(s => {
+    for (const id in s.entries) {
+      const e = e1rm(s.entries[id].w, s.entries[id].r);
+      if (base[id] == null) base[id] = e;
+      latest[id] = e;
+    }
+    const ids = Object.keys(latest).filter(id => base[id] > 0);
+    const mean = ids.reduce((acc, id) => acc + latest[id] / base[id], 0) / (ids.length || 1);
+    return { t: Date.parse(s.date), y: mean * 100 };
+  });
+}
+
+function exerciseHistory(id) {
+  return sessions
+    .filter(s => s.entries[id])
+    .map(s => ({ t: Date.parse(s.date), w: s.entries[id].w, r: s.entries[id].r, y: e1rm(s.entries[id].w, s.entries[id].r) }));
+}
+
+const volume = s => Object.values(s.entries).reduce((acc, e) => acc + e.w * e.r, 0);
+
+// ---------- Charts ----------
+function niceStep(range, count) {
+  const raw = range / count;
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const n = raw / p;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+}
+
+// Single-series line chart with a touch/mouse crosshair tooltip.
+// pts: [{ t: ms, y: number, label?: string }]; opt: { fmt, label, baseline? }
+function lineChart(el, pts, opt) {
+  const W = Math.max(260, Math.floor(el.clientWidth || 320));
+  const H = 190;
+  const m = { l: 42, r: 14, t: 24, b: 24 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+
+  let lo = Math.min(...pts.map(p => p.y)), hi = Math.max(...pts.map(p => p.y));
+  if (opt.baseline != null) { lo = Math.min(lo, opt.baseline); hi = Math.max(hi, opt.baseline); }
+  if (hi - lo < 1e-9) { lo -= Math.max(1, Math.abs(lo) * 0.05); hi += Math.max(1, Math.abs(hi) * 0.05); }
+  const step = niceStep(hi - lo, 3);
+  lo = Math.floor(lo / step) * step;
+  hi = Math.ceil(hi / step) * step;
+  const ticks = [];
+  for (let v = lo; v <= hi + step / 2; v += step) ticks.push(Math.round(v * 1e6) / 1e6);
+
+  const t0 = pts[0].t, t1 = pts[pts.length - 1].t, single = t1 === t0;
+  const X = t => (single ? m.l + iw / 2 : m.l + ((t - t0) / (t1 - t0)) * iw);
+  const Y = v => m.t + (1 - (v - lo) / (hi - lo)) * ih;
+  const xy = p => `${X(p.t).toFixed(1)},${Y(p.y).toFixed(1)}`;
+  const line = pts.map((p, i) => (i ? 'L' : 'M') + xy(p)).join('');
+  const area = pts.length > 1 ? `${line}L${X(t1).toFixed(1)},${m.t + ih}L${X(t0).toFixed(1)},${m.t + ih}Z` : '';
+  const last = pts[pts.length - 1];
+  const showDots = pts.length <= 12;
+
+  el.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(opt.label)}">
+      ${ticks.map(v => `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/>
+        <text class="tick" x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${opt.fmt(v)}</text>`).join('')}
+      ${opt.baseline != null ? `<line class="base" x1="${m.l}" x2="${W - m.r}" y1="${Y(opt.baseline)}" y2="${Y(opt.baseline)}"/>` : ''}
+      <text class="tick" x="${single ? X(t0) : m.l}" y="${H - 4}" text-anchor="${single ? 'middle' : 'start'}">${dfTick.format(t0)}</text>
+      ${single ? '' : `<text class="tick" x="${W - m.r}" y="${H - 4}" text-anchor="end">${dfTick.format(t1)}</text>`}
+      ${area ? `<path class="area" d="${area}"/>` : ''}
+      ${pts.length > 1 ? `<path class="line" d="${line}"/>` : ''}
+      ${(showDots ? pts : [last]).map(p => `<circle class="pt" cx="${X(p.t)}" cy="${Y(p.y)}" r="${p === last ? 5 : 4}"/>`).join('')}
+      <text class="end-label" x="${X(last.t)}" y="${Y(last.y) - 11}" text-anchor="${single ? 'middle' : 'end'}">${opt.fmt(last.y)}</text>
+      <g class="focus" style="display:none">
+        <line class="cross" y1="${m.t}" y2="${m.t + ih}"/>
+        <circle class="pt" r="6"/>
+      </g>
+    </svg>
+    <div class="tip" hidden></div>`;
+
+  const svg = el.querySelector('svg');
+  const focus = svg.querySelector('.focus');
+  const cross = focus.querySelector('line');
+  const dot = focus.querySelector('circle');
+  const endLabel = svg.querySelector('.end-label');
+  const tip = el.querySelector('.tip');
+
+  function show(clientX) {
+    const rect = svg.getBoundingClientRect();
+    const scale = rect.width / W;
+    const x = (clientX - rect.left) / scale;
+    let best = 0, bd = Infinity;
+    pts.forEach((p, i) => { const d = Math.abs(X(p.t) - x); if (d < bd) { bd = d; best = i; } });
+    const p = pts[best], px = X(p.t), py = Y(p.y);
+    cross.setAttribute('x1', px); cross.setAttribute('x2', px);
+    dot.setAttribute('cx', px); dot.setAttribute('cy', py);
+    focus.style.display = '';
+    endLabel.style.display = 'none';
+    tip.innerHTML = `<strong>${opt.fmt(p.y)}</strong>${p.label ? `<span>${esc(p.label)}</span>` : ''}<span class="muted">${dfDayShort.format(p.t)}</span>`;
+    tip.hidden = false;
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    let left = px * scale - tw / 2;
+    left = Math.max(0, Math.min(rect.width - tw, left));
+    let top = py * scale - th - 14;
+    if (top < 0) top = py * scale + 14;
+    tip.style.left = `${left}px`;
+    tip.style.top = `${top}px`;
+  }
+  function hide() {
+    focus.style.display = 'none';
+    endLabel.style.display = '';
+    tip.hidden = true;
+  }
+  svg.addEventListener('pointerdown', e => show(e.clientX));
+  svg.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) show(e.clientX); });
+  svg.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hide(); });
+  svg.addEventListener('pointercancel', hide);
+  el._hide = hide;
+}
+
+function sparkline(values) {
+  const W = 64, H = 26, pad = 4;
+  if (!values.length) return '';
+  const lo = Math.min(...values), hi = Math.max(...values);
+  const X = i => (values.length === 1 ? W / 2 : pad + (i / (values.length - 1)) * (W - pad * 2));
+  const Y = v => (hi - lo < 1e-9 ? H / 2 : pad + (1 - (v - lo) / (hi - lo)) * (H - pad * 2));
+  const pts = values.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  const n = values.length - 1;
+  return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+    ${values.length > 1 ? `<polyline points="${pts}"/>` : ''}
+    <circle cx="${X(n)}" cy="${Y(values[n])}" r="3.5"/></svg>`;
+}
+
+// ---------- Views ----------
+const view = document.getElementById('view');
+let tab = localStorage.getItem(TAB_KEY) || 'treino';
+let detailId = null;
+
+const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CHEV_SVG = '<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+
+function isStandalone() {
+  return window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+}
+
+function render() {
+  document.querySelectorAll('.tabbar button').forEach(b => {
+    if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  if (tab === 'treino') renderWorkout();
+  else if (tab === 'progresso') detailId ? renderDetail(detailId) : renderProgress();
+  else renderHistory();
+}
+
+function setTab(t) {
+  tab = t;
+  detailId = null;
+  localStorage.setItem(TAB_KEY, t);
+  render();
+  window.scrollTo(0, 0);
+}
+
+function exerciseCard(ex, n) {
+  const d = draft.entries[ex.id];
+  const last = lastEntry(ex.id);
+  const best = bestE1rm(ex.id);
+  const pr = d.done && isPR(ex.id, d.w, d.r);
+  const subtitle = d.done
+    ? `${set(d)}${pr ? '<span class="badge">PR</span>' : ''}`
+    : esc(ex.note);
+  return `
+    <article class="ex${d.done ? ' done' : ''}" data-id="${ex.id}">
+      <div class="ex-head">
+        <span class="ex-num">${n}</span>
+        <div class="ex-title"><h3>${esc(ex.name)}</h3><p>${subtitle}</p></div>
+        <button class="check" data-act="toggle" aria-label="${d.done ? 'Desmarcar' : 'Marcar como feito'}">${CHECK_SVG}</button>
+      </div>
+      <div class="ex-body">
+        <p class="ex-last">${last
+          ? `Última vez: <strong>${set(last)}</strong> · ${agoText(Date.parse(last.date))} · melhor 1RM est. ${kg(Math.round(best * 10) / 10)}`
+          : 'Primeira vez: regista o peso e as reps.'}</p>
+        <div class="fields">
+          <div class="field">
+            <label for="w-${ex.id}">Peso (kg)</label>
+            <div class="stepper">
+              <button data-act="dec" data-f="w" aria-label="Menos peso">−</button>
+              <input id="w-${ex.id}" data-f="w" inputmode="decimal" autocomplete="off" value="${inputNum(d.w)}" placeholder="0">
+              <button data-act="inc" data-f="w" aria-label="Mais peso">+</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="r-${ex.id}">Reps</label>
+            <div class="stepper">
+              <button data-act="dec" data-f="r" aria-label="Menos reps">−</button>
+              <input id="r-${ex.id}" data-f="r" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${inputNum(d.r)}" placeholder="0">
+              <button data-act="inc" data-f="r" aria-label="Mais reps">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>`;
+}
+
+function renderWorkout() {
+  const doneCount = EXERCISES.filter(ex => draft.entries[ex.id].done).length;
+  const lastSession = sessions[sessions.length - 1];
+  const lastInfo = lastSession ? `último treino ${agoText(Date.parse(lastSession.date))}` : 'primeiro treino';
+  const staleDraft = draft.startedAt && daysAgo(Date.parse(draft.startedAt)) >= 1 && doneCount > 0;
+  const hint = !isStandalone() && /iPhone|iPad|iPod/.test(navigator.userAgent) && !localStorage.getItem(HINT_KEY);
+
+  let n = 0;
+  const groups = GROUPS.map((title, g) =>
+    `<h2 class="group">${title}</h2>` + EXERCISES.filter(ex => ex.group === g).map(ex => exerciseCard(ex, ++n)).join('')
+  ).join('');
+
+  view.innerHTML = `
+    <header class="top">
+      <div class="top-row">
+        <div>
+          <h1>Treino de hoje</h1>
+          <p class="sub">${capitalize(dfDay.format(new Date()))} · ${lastInfo}</p>
+        </div>
+        <button class="link" data-act="reset">Recomeçar</button>
+      </div>
+      <div class="progress"><div style="width:${(doneCount / EXERCISES.length) * 100}%"></div></div>
+      <p class="progress-label">${doneCount} de ${EXERCISES.length} feitos</p>
+    </header>
+    ${hint ? `<div class="banner"><p>Para instalar no iPhone: toca em <strong>Partilhar</strong> e depois em <strong>Adicionar ao ecrã principal</strong>. Depois funciona sem internet.</p>
+      <div class="actions"><button class="link" data-act="dismiss-hint">Ok</button></div></div>` : ''}
+    ${staleDraft ? `<div class="banner"><p>Tens um treino de ${dfDayShort.format(Date.parse(draft.startedAt))} por terminar (${doneCount} exercícios feitos).</p>
+      <div class="actions"><button class="link" data-act="finish">Guardar esse treino</button><button class="link danger" data-act="discard">Descartar</button></div></div>` : ''}
+    ${groups}
+    <button class="primary" data-act="finish" ${doneCount ? '' : 'disabled'}>Terminar treino</button>`;
+}
+
+function renderProgress() {
+  if (!sessions.length) {
+    view.innerHTML = `
+      <header class="top"><h1>Progresso</h1></header>
+      <div class="empty"><strong>Ainda sem treinos</strong>Regista o primeiro treino e o progresso aparece aqui.</div>`;
+    return;
+  }
+  const series = strengthSeries();
+  const change = series[series.length - 1].y - 100;
+  const prs = prMap();
+  const prCount = Object.values(prs).reduce((acc, s) => acc + s.size, 0);
+  const last30 = sessions.filter(s => daysAgo(Date.parse(s.date)) < 30).length;
+
+  const rows = EXERCISES.map(ex => {
+    const h = exerciseHistory(ex.id);
+    if (!h.length) {
+      return `<li><button class="ex-row" data-act="detail" data-id="${ex.id}">
+        <span class="name"><strong>${esc(ex.name)}</strong><span>Sem registos</span></span>${CHEV_SVG}</button></li>`;
+    }
+    const first = h[0], last = h[h.length - 1];
+    const delta = h.length > 1 ? ((last.y - first.y) / first.y) * 100 : null;
+    return `<li><button class="ex-row" data-act="detail" data-id="${ex.id}">
+      <span class="name"><strong>${esc(ex.name)}</strong><span>${set(last)}</span></span>
+      ${sparkline(h.slice(-12).map(p => p.y))}
+      <span class="delta">${delta == null ? '<span class="muted">—</span>' : pct(delta)}</span>
+      ${CHEV_SVG}</button></li>`;
+  }).join('');
+
+  view.innerHTML = `
+    <header class="top"><h1>Progresso</h1></header>
+    <section class="card">
+      <p class="hero-label">Força global desde o 1.º treino</p>
+      <p class="hero-num">${sessions.length > 1 ? pct(change) : '—'}</p>
+      <p class="note">${sessions.length > 1
+        ? 'Média da evolução do 1RM estimado de todos os exercícios.'
+        : 'Faz mais um treino para começares a ver a evolução.'}</p>
+    </section>
+    <div class="tiles">
+      <div class="tile"><p class="label">Treinos</p><p class="value">${sessions.length}</p></div>
+      <div class="tile"><p class="label">Últimos 30 dias</p><p class="value">${last30}</p></div>
+      <div class="tile"><p class="label">Recordes</p><p class="value">${prCount}</p></div>
+    </div>
+    <section class="card">
+      <h2>Índice de força por treino</h2>
+      <p class="sub">1.º treino = 100</p>
+      <div class="chart" id="overall-chart"></div>
+    </section>
+    <section class="card">
+      <h2>Por exercício</h2>
+      <p class="sub">Último registo e evolução do 1RM estimado</p>
+      <ul class="ex-list">${rows}</ul>
+    </section>`;
+
+  lineChart(document.getElementById('overall-chart'), series, {
+    fmt: v => nf0.format(v),
+    label: 'Índice de força global por treino',
+    baseline: 100,
+  });
+}
+
+function renderDetail(id) {
+  const ex = EX_BY_ID[id];
+  const h = exerciseHistory(id);
+  const back = `<button class="back" data-act="back">‹ Progresso</button>`;
+  if (!h.length) {
+    view.innerHTML = `<header class="top">${back}<h1>${esc(ex.name)}</h1><p class="sub">${esc(ex.note)}</p></header>
+      <div class="empty"><strong>Sem registos</strong>Este exercício ainda não foi feito.</div>`;
+    return;
+  }
+  const best = h.reduce((a, b) => (b.y > a.y ? b : a));
+  const last = h[h.length - 1];
+  const delta = h.length > 1 ? ((last.y - h[0].y) / h[0].y) * 100 : null;
+  const prs = prMap();
+  const prDates = new Set(sessions.filter(s => prs[s.id].has(id)).map(s => Date.parse(s.date)));
+
+  view.innerHTML = `
+    <header class="top">${back}<h1>${esc(ex.name)}</h1><p class="sub">${esc(ex.note)}</p></header>
+    <div class="tiles">
+      <div class="tile"><p class="label">Último</p><p class="value" style="font-size:18px">${set(last)}</p></div>
+      <div class="tile"><p class="label">Melhor</p><p class="value" style="font-size:18px">${set(best)}</p></div>
+      <div class="tile"><p class="label">Evolução</p><p class="value" style="font-size:18px">${delta == null ? '—' : pct(delta)}</p></div>
+    </div>
+    <section class="card">
+      <h2>1RM estimado por treino (kg)</h2>
+      <div class="chart" id="detail-chart"></div>
+      <p class="note">Peso máximo estimado para 1 repetição, calculado a partir do peso e das reps. Serve para comparar, por exemplo, 50 kg × 12 com 55 kg × 8.</p>
+    </section>
+    <section class="card">
+      <h2>Registos</h2>
+      <table>
+        <thead><tr><th>Data</th><th>Série</th><th>1RM est.</th></tr></thead>
+        <tbody>${h.slice().reverse().map(p => `<tr>
+          <td>${dfTick.format(p.t)}</td>
+          <td>${set(p)}${prDates.has(p.t) ? '<span class="badge">PR</span>' : ''}</td>
+          <td>${kg(Math.round(p.y * 10) / 10)}</td></tr>`).join('')}</tbody>
+      </table>
+    </section>`;
+
+  lineChart(document.getElementById('detail-chart'), h.map(p => ({ t: p.t, y: p.y, label: set(p) })), {
+    fmt: v => nf.format(v),
+    label: `1RM estimado de ${ex.name} por treino`,
+  });
+}
+
+function renderHistory() {
+  const prs = prMap();
+  const list = sessions.slice().reverse().map(s => {
+    const ids = EXERCISES.map(ex => ex.id).filter(id => s.entries[id]);
+    const prCount = prs[s.id].size;
+    return `<details class="session">
+      <summary>
+        <span class="grow"><strong>${capitalize(dfDayYear.format(Date.parse(s.date)))}</strong>
+        <span>${ids.length} exercícios · volume ${nf0.format(volume(s))} kg${prCount ? ` · ${prCount} PR` : ''}</span></span>
+        ${CHEV_SVG}
+      </summary>
+      <div class="inner">
+        ${ids.map(id => `<div class="entry"><span>${esc(EX_BY_ID[id].name)}</span>
+          <span class="v">${set(s.entries[id])}${prs[s.id].has(id) ? '<span class="badge">PR</span>' : ''}</span></div>`).join('')}
+        <div class="entry" style="justify-content:flex-end"><button class="link danger" data-act="delete" data-id="${s.id}">Apagar este treino</button></div>
+      </div>
+    </details>`;
+  }).join('');
+
+  view.innerHTML = `
+    <header class="top"><h1>Histórico</h1><p class="sub">${sessions.length} treinos registados</p></header>
+    ${sessions.length ? list : '<div class="empty"><strong>Ainda sem treinos</strong>Os treinos que terminares aparecem aqui.</div>'}
+    <section class="card" style="margin-top:24px">
+      <h2>Cópia de segurança</h2>
+      <p class="note">Os dados ficam guardados só neste telemóvel. Exporta uma cópia de vez em quando (por exemplo para o iCloud Drive).</p>
+      <button class="secondary" data-act="export">Exportar cópia</button>
+      <button class="secondary" data-act="import">Importar cópia</button>
+    </section>`;
+}
+
+// ---------- Actions ----------
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function finishWorkout() {
+  const done = EXERCISES.filter(ex => draft.entries[ex.id].done);
+  if (!done.length) return;
+  const missing = EXERCISES.length - done.length;
+  if (missing && !confirm(`Faltam ${missing} exercício${missing > 1 ? 's' : ''}. Terminar o treino na mesma?`)) return;
+  const prCount = done.filter(ex => isPR(ex.id, draft.entries[ex.id].w, draft.entries[ex.id].r)).length;
+  sessions.push({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    date: draft.startedAt || new Date().toISOString(),
+    entries: Object.fromEntries(done.map(ex => [ex.id, { w: draft.entries[ex.id].w, r: draft.entries[ex.id].r }])),
+  });
+  sortSessions();
+  saveSessions();
+  draft = newDraft();
+  saveDraft();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  setTab('progresso');
+  toast(prCount ? `Treino guardado · ${prCount} recorde${prCount > 1 ? 's' : ''}` : 'Treino guardado');
+}
+
+function toggleDone(id) {
+  const d = draft.entries[id];
+  if (!d.done) {
+    const card = view.querySelector(`.ex[data-id="${id}"]`);
+    if (d.w == null || d.r == null || d.r < 1) {
+      card.classList.add('invalid');
+      setTimeout(() => card.classList.remove('invalid'), 1200);
+      card.querySelector(`input[data-f="${d.w == null ? 'w' : 'r'}"]`).focus();
+      return;
+    }
+    d.done = true;
+    if (!draft.startedAt) draft.startedAt = new Date().toISOString();
+  } else {
+    d.done = false;
+    if (!EXERCISES.some(ex => draft.entries[ex.id].done)) draft.startedAt = null;
+  }
+  saveDraft();
+  renderWorkout();
+}
+
+function step(id, field, dir) {
+  const d = draft.entries[id];
+  const inc = field === 'w' ? WEIGHT_STEP : 1;
+  let v = (d[field] ?? 0) + dir * inc;
+  v = Math.max(0, field === 'w' ? Math.round(v * 100) / 100 : Math.round(v));
+  d[field] = v;
+  saveDraft();
+  const input = view.querySelector(`.ex[data-id="${id}"] input[data-f="${field}"]`);
+  if (input) input.value = inputNum(v);
+}
+
+async function exportData() {
+  const name = `treino-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  const json = JSON.stringify({ app: 'treino', version: 1, exportedAt: new Date().toISOString(), sessions }, null, 2);
+  const file = new File([json], name, { type: 'application/json' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Cópia do treino' });
+      return;
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+document.getElementById('import-file').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    const incoming = (Array.isArray(data) ? data : data.sessions || []).filter(s => s && s.id && s.date && s.entries);
+    const known = new Set(sessions.map(s => s.id));
+    const added = incoming.filter(s => !known.has(s.id));
+    sessions.push(...added);
+    sortSessions();
+    saveSessions();
+    render();
+    toast(`${added.length} treino${added.length === 1 ? '' : 's'} importado${added.length === 1 ? '' : 's'}`);
+  } catch {
+    toast('Ficheiro inválido');
+  }
+});
+
+document.addEventListener('click', e => {
+  const tabBtn = e.target.closest('.tabbar button');
+  if (tabBtn) { setTab(tabBtn.dataset.tab); return; }
+
+  // Tapping outside a chart hides its tooltip.
+  document.querySelectorAll('.chart').forEach(c => { if (c._hide && !c.contains(e.target)) c._hide(); });
+
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const card = btn.closest('.ex');
+  const id = card ? card.dataset.id : btn.dataset.id;
+  switch (btn.dataset.act) {
+    case 'toggle': toggleDone(id); break;
+    case 'inc': step(id, btn.dataset.f, 1); break;
+    case 'dec': step(id, btn.dataset.f, -1); break;
+    case 'finish': finishWorkout(); break;
+    case 'reset':
+      if (!EXERCISES.some(ex => draft.entries[ex.id].done) || confirm('Recomeçar o treino de hoje? Os exercícios marcados voltam a ficar por fazer.')) {
+        draft = newDraft(); saveDraft(); renderWorkout();
+      }
+      break;
+    case 'discard':
+      if (confirm('Descartar esse treino por terminar?')) { draft = newDraft(); saveDraft(); renderWorkout(); }
+      break;
+    case 'dismiss-hint': localStorage.setItem(HINT_KEY, '1'); renderWorkout(); break;
+    case 'detail': detailId = id; render(); window.scrollTo(0, 0); break;
+    case 'back': detailId = null; render(); window.scrollTo(0, 0); break;
+    case 'delete':
+      if (confirm('Apagar este treino? Não dá para desfazer.')) {
+        sessions = sessions.filter(s => s.id !== id); saveSessions(); renderHistory();
+      }
+      break;
+    case 'export': exportData(); break;
+    case 'import': document.getElementById('import-file').click(); break;
+  }
+});
+
+view.addEventListener('input', e => {
+  const input = e.target.closest('input[data-f]');
+  if (!input) return;
+  const id = input.closest('.ex').dataset.id;
+  const f = input.dataset.f;
+  draft.entries[id][f] = parseNum(input.value, f === 'r');
+  saveDraft();
+});
+
+view.addEventListener('focusin', e => {
+  if (e.target.matches('input[data-f]')) setTimeout(() => e.target.select(), 0);
+});
+
+// Refresh dates and charts when the app comes back to the foreground or rotates.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && !document.activeElement.matches('input')) render();
+});
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (tab === 'progresso') render(); }, 200);
+});
+
+render();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
