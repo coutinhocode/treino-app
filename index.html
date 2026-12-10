@@ -266,7 +266,7 @@ const EXERCISES = [
   { id: 'single-pushdown',  group: 0, name: 'Single-Arm Pushdown',       note: 'Polia, braço encostado ao corpo' },
   { id: 'wrist-curl',       group: 0, name: 'Cable Wrist Curl',          note: 'Polia baixa, barra reta (antebraço)' },
   { id: 'overhead-ext',     group: 0, name: 'Overhead Triceps Extension', note: 'Extensão de tríceps acima da cabeça' },
-  { id: 'front-raise',      group: 0, name: 'Front Raise',               note: 'Máquina' },
+  { id: 'shoulder-press',   group: 0, name: 'Shoulder Press',            note: 'Máquina, sentado' },
   { id: 'leg-extension',    group: 1, name: 'Single-Leg Extension',      note: 'Máquina, uma perna de cada vez' },
   { id: 'back-extension',   group: 1, name: 'Cable Back Extension',      note: 'Estação de remada na polia, lombar' },
   { id: 'hamstring-curl',   group: 1, name: 'Single-Leg Hamstring Curl', note: 'Máquina, uma perna de cada vez' },
@@ -510,7 +510,7 @@ const CHEV_SVG = '<svg class="chev" width="16" height="16" viewBox="0 0 24 24" f
 
 // Exercise photos: two frames per exercise (start and end position), from free-exercise-db (Unlicense).
 const imgSrc = (id, n) => `img/${id}-${n}.jpg`;
-const demo = id => `<div class="demo"><img src="${imgSrc(id, 0)}" alt=""><img src="${imgSrc(id, 1)}" alt=""></div>`;
+const demo = id => `<div class="demo"><img src="${imgSrc(id, 0)}" alt="" onerror="this.parentNode.remove()"><img src="${imgSrc(id, 1)}" alt=""></div>`;
 setInterval(() => document.querySelectorAll('.demo').forEach(d => d.classList.toggle('alt')), 1100);
 
 function openViewer(id) {
@@ -557,7 +557,7 @@ function exerciseCard(ex, n) {
     <article class="ex${d.done ? ' done' : ''}" data-id="${ex.id}">
       <div class="ex-head">
         <button class="thumb" data-act="view" aria-label="Ver demonstração de ${esc(ex.name)}">
-          <img src="${imgSrc(ex.id, 0)}" alt="" loading="lazy"><span class="n">${n}</span>
+          <img src="${imgSrc(ex.id, 0)}" alt="" loading="lazy" onerror="this.remove()"><span class="n">${n}</span>
         </button>
         <div class="ex-title"><h3>${esc(ex.name)}</h3><p>${subtitle}</p></div>
         <button class="check" data-act="toggle" aria-label="${d.done ? 'Desmarcar' : 'Marcar como feito'}">${CHECK_SVG}</button>

@@ -1,8 +1,8 @@
 // Offline support: serve the app shell from cache, refresh it in the background.
-const CACHE = 'treino-v2';
+const CACHE = 'treino-v3';
 const EXERCISE_IDS = [
   'lat-pulldown', 'chest-press', 't-bar-row', 'incline-press', 'lateral-raise', 'ab-crunch',
-  'incline-curl', 'single-pushdown', 'wrist-curl', 'overhead-ext', 'front-raise',
+  'incline-curl', 'single-pushdown', 'wrist-curl', 'overhead-ext',
   'leg-extension', 'back-extension', 'hamstring-curl', 'calf-raise', 'hip-adduction',
 ];
 const ASSETS = [
