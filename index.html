@@ -24,6 +24,7 @@
     --accent: #338ced;
     --accent-wash: rgba(51, 140, 237, 0.12);
     --good: #0aac23;
+    --muted-mark: #6b7280;
     --danger: #eb6263;
     --radius: 16px;
     --tabbar: 64px;
@@ -229,6 +230,31 @@
     box-shadow: 0 8px 24px rgba(0,0,0,.45); z-index: 20; pointer-events: none; white-space: nowrap;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Body weight */
+  .stepper.big { height: 64px; margin-top: 12px; }
+  .stepper.big button { width: 64px; font-size: 28px; }
+  .stepper.big input { font-size: 30px; }
+  .date-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; color: var(--text-2); font-size: 14px; }
+  .date-row input { background: var(--surface-2); color: var(--text); border: 0; border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 16px; }
+  .seg { display: flex; gap: 2px; padding: 3px; margin-top: 10px; border-radius: 10px; background: var(--surface-2); }
+  .seg button { flex: 1; border: 0; background: none; color: var(--text-2); font-size: 13px; font-weight: 500; padding: 6px 0; border-radius: 8px; }
+  .seg button[aria-pressed="true"] { background: var(--line); color: var(--text); }
+  .legend { display: flex; gap: 16px; margin-top: 8px; font-size: 12px; color: var(--text-2); }
+  .legend i { display: inline-block; vertical-align: middle; margin-right: 6px; }
+  .legend .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted-mark); }
+  .legend .ln { width: 16px; height: 2px; border-radius: 1px; background: var(--accent); }
+  .chart .wdot { fill: var(--muted-mark); stroke: var(--surface); stroke-width: 2; }
+  .verdict { font-size: 16px; font-weight: 500; margin: 6px 0 8px; }
+  .report-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .report-row span { color: var(--text-2); }
+  .report-row strong { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  details.fold summary { list-style: none; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+  details.fold summary::-webkit-details-marker { display: none; }
+  details.fold[open] summary { margin-bottom: 8px; }
+  details.fold[open] .chev { transform: rotate(90deg); }
+  .steps { margin: 0; padding-left: 20px; font-size: 15px; }
+  .steps li { margin: 6px 0; }
 </style>
 </head>
 <body>
@@ -238,6 +264,10 @@
   <button data-tab="treino">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>
     Treino
+  </button>
+  <button data-tab="peso">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 10a5 5 0 0 1 8 0"/><path d="M12 10l1.5-2"/></svg>
+    Peso
   </button>
   <button data-tab="progresso">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5.5-5.5 4 4L21 7"/><path d="M15 7h6v6"/></svg>
@@ -281,10 +311,14 @@ const STORE_KEY = 'treino.sessions.v1';
 const DRAFT_KEY = 'treino.draft.v1';
 const TAB_KEY = 'treino.tab.v1';
 const HINT_KEY = 'treino.installHintDismissed';
+const WEIGHT_KEY = 'treino.weights.v1';
 
 // ---------- Formatting ----------
 const nf = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 1 });
 const nf0 = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 0 });
+const nf2 = new Intl.NumberFormat('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const nfw = new Intl.NumberFormat('pt-PT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const kgw = v => `${nfw.format(v)} kg`;
 const dfDay = new Intl.DateTimeFormat('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' });
 const dfDayShort = new Intl.DateTimeFormat('pt-PT', { weekday: 'short', day: 'numeric', month: 'short' });
 const dfDayYear = new Intl.DateTimeFormat('pt-PT', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
@@ -294,7 +328,13 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const kg = w => `${nf.format(w)} kg`;
 const set = e => `${kg(e.w)} × ${e.r}`;
 const pct = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${nf0.format(Math.abs(v))}%`;
-const capitalize = s => s.charAt(0).toUpperCase() + s.slice(1);
+// Signed kg with the sign hidden when the rounded value is zero.
+function skg(v, digits = 1) {
+  const f = 10 ** digits;
+  const r = Math.round(Math.abs(v) * f) / f;
+  return `${r > 0 ? (v > 0 ? '+' : '−') : ''}${(digits === 2 ? nf2 : nfw).format(r)} kg`;
+}
+const capitalize = s =>s.charAt(0).toUpperCase() + s.slice(1);
 const inputNum = v =>(v == null ? '' : String(v).replace('.', ','));
 
 function parseNum(s, integer) {
@@ -356,6 +396,85 @@ let draft = readJSON(DRAFT_KEY);
 if (!draft || !draft.entries) draft = newDraft();
 for (const ex of EXERCISES) if (!draft.entries[ex.id]) draft.entries[ex.id] = { w: null, r: null, done: false };
 function saveDraft() { writeJSON(DRAFT_KEY, draft); }
+
+// ---------- Body weight data ----------
+// One entry per local calendar day: { date: 'YYYY-MM-DD', kg }.
+const pad2 = n => String(n).padStart(2, '0');
+const dayKey = d => { const x = new Date(d); return `${x.getFullYear()}-${pad2(x.getMonth() + 1)}-${pad2(x.getDate())}`; };
+const keyTime = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+const todayKey = () => dayKey(Date.now());
+const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+const round1 = v => Math.round(v * 10) / 10;
+const DAY_MS = 86400000;
+
+let weights = (readJSON(WEIGHT_KEY) || []).filter(w => w && /^\d{4}-\d{2}-\d{2}$/.test(w.date) && w.kg > 0);
+sortWeights();
+function sortWeights() { weights.sort((a, b) => a.date.localeCompare(b.date)); }
+function saveWeights() { writeJSON(WEIGHT_KEY, weights); }
+const weighedToday = () => weights.some(w => w.date === todayKey());
+
+// Adds t (ms) and avg: mean of the weigh-ins in the 7 calendar days ending on that day.
+function withTrend(list) {
+  return list.map((w, i) => {
+    const t = keyTime(w.date);
+    let s = 0, n = 0;
+    for (let j = i; j >= 0; j--) {
+      if (Math.round((t - keyTime(list[j].date)) / DAY_MS) > 6) break;
+      s += list[j].kg; n++;
+    }
+    return { ...w, t, avg: s / n };
+  });
+}
+
+// Linear regression over the last 28 days; needs 3+ weigh-ins spanning at least a week.
+function weeklyRate(list) {
+  if (list.length < 3) return null;
+  const end = list[list.length - 1].t;
+  const pts = list.filter(p => Math.round((end - p.t) / DAY_MS) <= 28);
+  const xs = pts.map(p => (p.t - pts[0].t) / DAY_MS);
+  if (pts.length < 3 || xs[xs.length - 1] < 6.5) return null;
+  const ys = pts.map(p => p.kg);
+  const mx = mean(xs), my = mean(ys);
+  let num = 0, den = 0;
+  xs.forEach((x, i) => { num += (x - mx) * (ys[i] - my); den += (x - mx) ** 2; });
+  if (!den) return null;
+  return { perWeek: (num / den) * 7, days: Math.round(xs[xs.length - 1]) };
+}
+
+// Consecutive days with a weigh-in, ending today (or yesterday if today is still missing).
+function streak() {
+  const days = new Set(weights.map(w => w.date));
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (days.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+// Weekly averages (weeks start on Monday), newest first.
+function weeklyTable() {
+  const groups = new Map();
+  for (const w of weights) {
+    const d = new Date(keyTime(w.date));
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    const k = dayKey(d);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(w.kg);
+  }
+  const rows = [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => ({ k, avg: mean(v), n: v.length }));
+  rows.forEach((r, i) => { r.delta = i ? r.avg - rows[i - 1].avg : null; });
+  return rows.reverse().slice(0, 8);
+}
+
+function bulkVerdict(pct) {
+  if (pct < -0.1) return 'Estás a perder peso. Para o bulk precisas de comer mais.';
+  if (pct < 0.1) return 'O peso está estável. Para ganhar, aumenta um pouco as calorias.';
+  if (pct < 0.25) return 'Estás a ganhar devagar. Se quiseres acelerar, come um pouco mais.';
+  if (pct <= 0.5) return 'Bom ritmo para um bulk limpo.';
+  if (pct <= 0.75) return 'Ritmo rápido. Parte do ganho pode ser gordura.';
+  return 'Ritmo muito rápido. Considera reduzir um pouco as calorias.';
+}
 
 // ---------- Derived stats ----------
 // PR flags per session: an entry is a PR when its e1RM beats every earlier one.
@@ -533,6 +652,7 @@ function render() {
     if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   if (tab === 'treino') renderWorkout();
+  else if (tab === 'peso') renderWeight();
   else if (tab === 'progresso') detailId ? renderDetail(detailId) : renderProgress();
   else renderHistory();
 }
@@ -614,6 +734,8 @@ function renderWorkout() {
     </header>
     ${hint ? `<div class="banner"><p>Para instalar no iPhone: toca em <strong>Partilhar</strong> e depois em <strong>Adicionar ao ecrã principal</strong>. Depois funciona sem internet.</p>
       <div class="actions"><button class="link" data-act="dismiss-hint">Ok</button></div></div>` : ''}
+    ${!weighedToday() ? `<div class="banner"><p>Ainda não te pesaste hoje.</p>
+      <div class="actions"><button class="link" data-act="go-weight">Pesar agora</button></div></div>` : ''}
     ${staleDraft ? `<div class="banner"><p>Tens um treino de ${dfDayShort.format(Date.parse(draft.startedAt))} por terminar (${doneCount} exercícios feitos).</p>
       <div class="actions"><button class="link" data-act="finish">Guardar esse treino</button><button class="link danger" data-act="discard">Descartar</button></div></div>` : ''}
     ${groups}
@@ -749,10 +871,223 @@ function renderHistory() {
     ${sessions.length ? list : '<div class="empty"><strong>Ainda sem treinos</strong>Os treinos que terminares aparecem aqui.</div>'}
     <section class="card" style="margin-top:24px">
       <h2>Cópia de segurança</h2>
-      <p class="note">Os dados ficam guardados só neste telemóvel. Exporta uma cópia de vez em quando (por exemplo para o iCloud Drive).</p>
+      <p class="note">Os treinos e as pesagens ficam guardados só neste telemóvel. Exporta uma cópia de vez em quando (por exemplo para o iCloud Drive).</p>
       <button class="secondary" data-act="export">Exportar cópia</button>
       <button class="secondary" data-act="import">Importar cópia</button>
     </section>`;
+}
+
+// ---------- Body weight view ----------
+let weightRange = 90;
+
+const REMINDER_CARD = `
+  <details class="card fold">
+    <summary><h2>Lembrete de manhã</h2>${CHEV_SVG}</summary>
+    <ol class="steps">
+      <li>Abre a app <strong>Atalhos</strong> e vai a <strong>Automação</strong>.</li>
+      <li>Toca em <strong>+</strong> e escolhe <strong>Alarme</strong> com a opção <strong>Parado</strong>, para disparar quando desligas o despertador. Também podes escolher <strong>Hora do dia</strong>.</li>
+      <li>Escolhe <strong>Executar imediatamente</strong>.</li>
+      <li>Adiciona a ação <strong>Mostrar notificação</strong> com o texto "Pesa-te e regista na app Treino".</li>
+    </ol>
+    <p class="note">Além disso, se abrires esta app antes do meio-dia sem te teres pesado, ela abre logo aqui.</p>
+  </details>`;
+
+function renderWeight() {
+  const today = todayKey();
+  const todayEntry = weights.find(w => w.date === today);
+  const lastW = weights[weights.length - 1];
+  const value = todayEntry ? todayEntry.kg : lastW ? lastW.kg : null;
+  const st = streak();
+
+  const header = `<header class="top"><h1>Peso</h1><p class="sub">${weights.length
+    ? `${weights.length} pesagens · sequência de ${st} dia${st === 1 ? '' : 's'}`
+    : 'Fase de bulk'}</p></header>`;
+
+  const form = `
+    <section class="card">
+      <p class="hero-label">${todayEntry ? `Hoje já te pesaste: <strong>${kgw(todayEntry.kg)}</strong>. Podes corrigir.` : 'Ainda não te pesaste hoje.'}</p>
+      <div class="stepper big">
+        <button data-act="wdec" aria-label="Menos 100 g">−</button>
+        <input id="weight-input" inputmode="decimal" autocomplete="off" value="${inputNum(value)}" placeholder="0,0" aria-label="Peso em kg">
+        <button data-act="winc" aria-label="Mais 100 g">+</button>
+      </div>
+      <label class="date-row">Data <input type="date" id="weight-date" value="${today}" max="${today}"></label>
+      <button class="primary" data-act="save-weight">Guardar pesagem</button>
+      <p class="note">Pesa-te de manhã, depois da casa de banho e antes de comer ou beber.</p>
+    </section>`;
+
+  if (!weights.length) {
+    view.innerHTML = header + form + REMINDER_CARD;
+    return;
+  }
+
+  const all = withTrend(weights);
+  const cur = all[all.length - 1];
+  const rate = weeklyRate(all);
+  const pctWeek = rate ? (rate.perWeek / cur.avg) * 100 : null;
+  const shown = weightRange ? all.filter(p => daysAgo(p.t) < weightRange) : all;
+  const last7 = all.filter(p => daysAgo(p.t) <= 6);
+  const prev7 = all.filter(p => daysAgo(p.t) >= 7 && daysAgo(p.t) <= 13);
+  const first = all[0];
+  const spanDays = Math.round((cur.t - first.t) / DAY_MS);
+  const spanText = spanDays >= 14 ? `${Math.round(spanDays / 7)} semanas` : `${spanDays} dia${spanDays === 1 ? '' : 's'}`;
+
+  const rows = [];
+  if (rate) {
+    const kcal = Math.round((rate.perWeek * 1100) / 10) * 10; // ~7700 kcal per kg, spread over 7 days
+    rows.push([`Ritmo (últimas ${Math.max(1, Math.round(rate.days / 7))} semanas)`, `${skg(rate.perWeek, 2)} por semana`]);
+    rows.push(['Em % do peso', `${pctWeek >= 0 ? '+' : '−'}${nf2.format(Math.abs(pctWeek))}% por semana`]);
+    rows.push(['Excedente estimado', `≈ ${kcal > 0 ? '+' : kcal < 0 ? '−' : ''}${nf0.format(Math.abs(kcal))} kcal/dia`]);
+    rows.push(['Daqui a 4 semanas', `≈ ${kgw(round1(cur.avg + rate.perWeek * 4))}`]);
+  }
+  if (last7.length && prev7.length) {
+    rows.push(['Últimos 7 dias vs 7 anteriores', skg(mean(last7.map(p => p.kg)) - mean(prev7.map(p => p.kg)))]);
+  }
+  if (spanDays > 0) rows.push([`Desde ${dfTick.format(first.t)}`, `${skg(cur.avg - first.kg)} em ${spanText}`]);
+  rows.push(['Pesagens nos últimos 7 dias', `${last7.length} de 7`]);
+
+  const weeks = weeklyTable();
+  const records = weights.slice().reverse().map(w => `
+    <div class="entry"><span>${capitalize(dfDayShort.format(keyTime(w.date)))}</span>
+      <span class="v">${kgw(w.kg)} <button class="link danger" data-act="del-weight" data-date="${w.date}">Apagar</button></span></div>`).join('');
+
+  view.innerHTML = `${header}${form}
+    <div class="tiles">
+      <div class="tile"><p class="label">Média 7 dias</p><p class="value" style="font-size:20px">${kgw(round1(cur.avg))}</p></div>
+      <div class="tile"><p class="label">Por semana</p><p class="value" style="font-size:20px">${rate ? skg(rate.perWeek, 2) : '—'}</p></div>
+      <div class="tile"><p class="label">Sequência</p><p class="value" style="font-size:20px">${st} dia${st === 1 ? '' : 's'}</p></div>
+    </div>
+    <section class="card">
+      <h2>Peso por dia</h2>
+      <div class="seg" role="group" aria-label="Período">${[[30, '30 dias'], [90, '90 dias'], [0, 'Tudo']].map(([d, l]) =>
+        `<button data-act="range" data-days="${d}" aria-pressed="${weightRange === d}">${l}</button>`).join('')}</div>
+      ${shown.length ? '<div class="chart" id="weight-chart"></div>' : '<p class="note">Sem pesagens neste período.</p>'}
+      <div class="legend"><span><i class="dot"></i>Pesagem</span><span><i class="ln"></i>Média de 7 dias</span></div>
+    </section>
+    <section class="card">
+      <h2>Relatório</h2>
+      <p class="verdict">${rate ? bulkVerdict(pctWeek) : 'Precisas de pelo menos uma semana de pesagens (3 ou mais) para ver o ritmo.'}</p>
+      ${rows.map(([a, b]) => `<div class="report-row"><span>${a}</span><strong>${b}</strong></div>`).join('')}
+      <p class="note">Referência para bulk limpo: ganhar 0,25% a 0,5% do peso por semana. O ritmo usa a tendência das últimas 4 semanas, por isso as oscilações de um dia (água, sal, comida) contam pouco. O excedente é uma estimativa (cerca de 7700 kcal por kg).</p>
+    </section>
+    <section class="card">
+      <h2>Por semana</h2>
+      <table>
+        <thead><tr><th>Semana de</th><th>Média</th><th>Variação</th><th>Dias</th></tr></thead>
+        <tbody>${weeks.map(w => `<tr><td>${dfTick.format(keyTime(w.k))}</td><td>${kgw(round1(w.avg))}</td>
+          <td>${w.delta == null ? '<span class="muted">—</span>' : skg(w.delta)}</td><td>${w.n}</td></tr>`).join('')}</tbody>
+      </table>
+    </section>
+    <details class="card fold"><summary><h2>Registos</h2>${CHEV_SVG}</summary>${records}</details>
+    ${REMINDER_CARD}`;
+
+  if (shown.length) weightChart(document.getElementById('weight-chart'), shown);
+}
+
+// Daily weigh-ins as dots plus the 7-day average as a line, with a touch tooltip.
+function weightChart(el, pts) {
+  const W = Math.max(260, Math.floor(el.clientWidth || 320));
+  const H = 200;
+  const m = { l: 42, r: 14, t: 24, b: 24 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const vals = pts.flatMap(p => [p.kg, p.avg]);
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (hi - lo < 1) { const c = (hi + lo) / 2; lo = c - 0.5; hi = c + 0.5; }
+  const step = niceStep(hi - lo, 3);
+  lo = Math.floor(lo / step) * step;
+  hi = Math.ceil(hi / step) * step;
+  const ticks = [];
+  for (let v = lo; v <= hi + step / 2; v += step) ticks.push(Math.round(v * 1e6) / 1e6);
+
+  const t0 = pts[0].t, t1 = pts[pts.length - 1].t, single = t1 === t0;
+  const X = t => (single ? m.l + iw / 2 : m.l + ((t - t0) / (t1 - t0)) * iw);
+  const Y = v => m.t + (1 - (v - lo) / (hi - lo)) * ih;
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.t).toFixed(1)},${Y(p.avg).toFixed(1)}`).join('');
+  const last = pts[pts.length - 1];
+
+  el.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Peso diário e média de 7 dias">
+      ${ticks.map(v => `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"/>
+        <text class="tick" x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end">${nf.format(v)}</text>`).join('')}
+      <text class="tick" x="${single ? X(t0) : m.l}" y="${H - 4}" text-anchor="${single ? 'middle' : 'start'}">${dfTick.format(t0)}</text>
+      ${single ? '' : `<text class="tick" x="${W - m.r}" y="${H - 4}" text-anchor="end">${dfTick.format(t1)}</text>`}
+      ${pts.map(p => `<circle class="wdot" cx="${X(p.t)}" cy="${Y(p.kg)}" r="4"/>`).join('')}
+      ${pts.length > 1 ? `<path class="line" d="${line}"/>` : ''}
+      <circle class="pt" cx="${X(last.t)}" cy="${Y(last.avg)}" r="5"/>
+      <text class="end-label" x="${X(last.t)}" y="${Y(last.avg) - 11}" text-anchor="${single ? 'middle' : 'end'}">${nfw.format(last.avg)}</text>
+      <g class="focus" style="display:none">
+        <line class="cross" y1="${m.t}" y2="${m.t + ih}"/>
+        <circle class="pt" r="6"/>
+      </g>
+    </svg>
+    <div class="tip" hidden></div>`;
+
+  attachHover(el, W, pts.map(p => ({ x: X(p.t), y: Y(p.kg) })), i => {
+    const p = pts[i];
+    return `<strong>${kgw(p.kg)}</strong><span>Média 7 dias: ${kgw(round1(p.avg))}</span><span class="muted">${capitalize(dfDayShort.format(p.t))}</span>`;
+  });
+}
+
+// Crosshair + tooltip: xy are point positions in SVG units, tipHtml(i) builds the tooltip content.
+function attachHover(el, W, xy, tipHtml) {
+  const svg = el.querySelector('svg');
+  const focus = svg.querySelector('.focus');
+  const cross = focus.querySelector('line');
+  const dot = focus.querySelector('circle');
+  const endLabel = svg.querySelector('.end-label');
+  const tip = el.querySelector('.tip');
+
+  function show(clientX) {
+    const rect = svg.getBoundingClientRect();
+    const scale = rect.width / W;
+    const x = (clientX - rect.left) / scale;
+    let best = 0, bd = Infinity;
+    xy.forEach((p, i) => { const d = Math.abs(p.x - x); if (d < bd) { bd = d; best = i; } });
+    const { x: px, y: py } = xy[best];
+    cross.setAttribute('x1', px); cross.setAttribute('x2', px);
+    dot.setAttribute('cx', px); dot.setAttribute('cy', py);
+    focus.style.display = '';
+    if (endLabel) endLabel.style.display = 'none';
+    tip.innerHTML = tipHtml(best);
+    tip.hidden = false;
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    tip.style.left = `${Math.max(0, Math.min(rect.width - tw, px * scale - tw / 2))}px`;
+    let top = py * scale - th - 14;
+    if (top < 0) top = py * scale + 14;
+    tip.style.top = `${top}px`;
+  }
+  function hide() {
+    focus.style.display = 'none';
+    if (endLabel) endLabel.style.display = '';
+    tip.hidden = true;
+  }
+  svg.addEventListener('pointerdown', e => show(e.clientX));
+  svg.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) show(e.clientX); });
+  svg.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hide(); });
+  svg.addEventListener('pointercancel', hide);
+  el._hide = hide;
+}
+
+function stepWeight(dir) {
+  const input = document.getElementById('weight-input');
+  const v = parseNum(input.value) ?? 0;
+  input.value = inputNum(Math.max(0, round1(v + dir * 0.1)));
+}
+
+function saveWeight() {
+  const input = document.getElementById('weight-input');
+  const v = parseNum(input.value);
+  if (v == null || v < 20 || v > 400) { input.focus(); toast('Peso inválido'); return; }
+  const date = document.getElementById('weight-date').value || todayKey();
+  if (date > todayKey()) { toast('A data não pode ser no futuro'); return; }
+  const entry = { date, kg: round1(v) };
+  const i = weights.findIndex(w => w.date === date);
+  if (i >= 0) weights[i] = entry; else weights.push(entry);
+  sortWeights();
+  saveWeights();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  renderWeight();
+  toast(`Pesagem guardada · ${kgw(entry.kg)}`);
 }
 
 // ---------- Actions ----------
@@ -817,7 +1152,7 @@ function step(id, field, dir) {
 
 async function exportData() {
   const name = `treino-backup-${new Date().toISOString().slice(0, 10)}.json`;
-  const json = JSON.stringify({ app: 'treino', version: 1, exportedAt: new Date().toISOString(), sessions }, null, 2);
+  const json = JSON.stringify({ app: 'treino', version: 2, exportedAt: new Date().toISOString(), sessions, weights }, null, 2);
   const file = new File([json], name, { type: 'application/json' });
   try {
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -848,8 +1183,14 @@ document.getElementById('import-file').addEventListener('change', async e => {
     sessions.push(...added);
     sortSessions();
     saveSessions();
+    const knownDays = new Set(weights.map(w => w.date));
+    const addedW = (Array.isArray(data.weights) ? data.weights : [])
+      .filter(w => w && /^\d{4}-\d{2}-\d{2}$/.test(w.date) && w.kg > 0 && !knownDays.has(w.date));
+    weights.push(...addedW);
+    sortWeights();
+    saveWeights();
     render();
-    toast(`${added.length} treino${added.length === 1 ? '' : 's'} importado${added.length === 1 ? '' : 's'}`);
+    toast(`Importados: ${added.length} treino${added.length === 1 ? '' : 's'}, ${addedW.length} pesage${addedW.length === 1 ? 'm' : 'ns'}`);
   } catch {
     toast('Ficheiro inválido');
   }
@@ -869,6 +1210,16 @@ document.addEventListener('click', e => {
   switch (btn.dataset.act) {
     case 'toggle': toggleDone(id); break;
     case 'view': openViewer(id); break;
+    case 'go-weight': setTab('peso'); break;
+    case 'winc': stepWeight(1); break;
+    case 'wdec': stepWeight(-1); break;
+    case 'save-weight': saveWeight(); break;
+    case 'range': weightRange = Number(btn.dataset.days); renderWeight(); break;
+    case 'del-weight':
+      if (confirm('Apagar esta pesagem?')) {
+        weights = weights.filter(w => w.date !== btn.dataset.date); saveWeights(); renderWeight();
+      }
+      break;
     case 'inc': step(id, btn.dataset.f, 1); break;
     case 'dec': step(id, btn.dataset.f, -1); break;
     case 'finish': finishWorkout(); break;
@@ -906,16 +1257,30 @@ view.addEventListener('focusin', e => {
   if (e.target.matches('input[data-f]')) setTimeout(() => e.target.select(), 0);
 });
 
+// Morning nudge: before noon, without a weigh-in today and with no workout in progress, open on Peso.
+function shouldNudgeWeight() {
+  if (weighedToday() || new Date().getHours() >= 12) return false;
+  return !(draft.startedAt && dayKey(Date.parse(draft.startedAt)) === todayKey());
+}
+
 // Refresh dates and charts when the app comes back to the foreground or rotates.
+let hiddenAt = Date.now();
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && !document.activeElement.matches('input')) render();
+  if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+  if (Date.now() - hiddenAt > 5 * 60000 && shouldNudgeWeight()) {
+    tab = 'peso';
+    detailId = null;
+    window.scrollTo(0, 0);
+  }
+  if (!document.activeElement.matches('input')) render();
 });
 let resizeTimer;
 window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => { if (tab === 'progresso') render(); }, 200);
+  resizeTimer = setTimeout(() => { if (tab === 'progresso' || tab === 'peso') render(); }, 200);
 });
 
+if (shouldNudgeWeight()) tab = 'peso';
 render();
 
 if ('serviceWorker' in navigator) {

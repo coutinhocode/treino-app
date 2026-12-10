@@ -1,5 +1,5 @@
 // Offline support: serve the app shell from cache, refresh it in the background.
-const CACHE = 'treino-v4';
+const CACHE = 'treino-v5';
 const EXERCISE_IDS = [
   'lat-pulldown', 'chest-press', 't-bar-row', 'incline-press', 'lateral-raise', 'ab-crunch',
   'incline-curl', 'single-pushdown', 'wrist-curl', 'overhead-ext', 'shoulder-press',

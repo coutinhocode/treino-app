@@ -4,6 +4,10 @@ Offline workout log for a fixed full body routine (16 exercises, one working set
 progressive web app for iPhone.
 
 - **Treino**: log weight and reps per exercise, prefilled with the last session. Draft is saved on every change.
+- **Peso**: daily body weight log (one entry per day), 7-day average chart, bulk report (weekly rate from a
+  28-day linear regression, % of body weight, estimated surplus, 4-week projection) and weekly averages.
+  Before noon, the app opens on this tab until today's weigh-in is saved. The morning reminder itself is an
+  iOS Shortcuts automation, explained in the tab.
 - **Progresso**: overall strength index (mean change of estimated 1RM across all exercises, first session = 100),
   per exercise charts and records.
 - **Histórico**: past sessions, delete, JSON backup export/import.
